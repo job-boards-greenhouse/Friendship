@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Friendship</title>
+  <style>
+    :root { --bg: #fdf2f8; --fg: #3b1d33; --accent: #db2777; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #1e1020; --fg: #fbe7f3; --accent: #f472b6; }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      background: var(--bg); color: var(--fg);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      padding: 16px;
+    }
+    main { width: 100%; max-width: 640px; text-align: center; }
+    h1 { margin: 0 0 16px; font-size: 1.8rem; }
+    form { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    input {
+      flex: 1 1 220px; padding: 12px 14px; font-size: 1rem;
+      border: 2px solid var(--accent); border-radius: 10px;
+      background: transparent; color: inherit;
+    }
+    button {
+      padding: 12px 20px; font-size: 1rem; border: 0; border-radius: 10px;
+      background: var(--accent); color: #fff; cursor: pointer;
+    }
+    [hidden] { display: none !important; }
+    #result img { width: 100%; height: auto; border-radius: 16px; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <main>
+    <section id="entry">
+      <h1>What's your name?</h1>
+      <form id="form">
+        <input id="name" type="text" maxlength="50" required
+               placeholder="Enter your name" autocomplete="given-name">
+        <button type="submit">Continue</button>
+      </form>
+    </section>
+
+    <section id="result" hidden>
+      <h1 id="greeting"></h1>
+      <img src="thanks.svg" alt="Thanks guys for our friendship. May we remain friends for a lifetime.">
+    </section>
+  </main>
+
+  <script>
+    document.getElementById('form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = document.getElementById('name').value.trim();
+      if (!name) return;
+      document.getElementById('greeting').textContent = 'Thank you, ' + name + '!';
+      document.getElementById('entry').hidden = true;
+      document.getElementById('result').hidden = false;
+    });
+  </script>
+</body>
+</html>

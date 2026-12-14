@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="Thanks guys for our friendship. May we remain friends for a lifetime.">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbcfe8"/>
+      <stop offset="0.5" stop-color="#c4b5fd"/>
+      <stop offset="1" stop-color="#93c5fd"/>
+    </linearGradient>
+    <path id="heart" d="M0,-12 C-6,-26 -30,-22 -30,-4 C-30,12 -10,22 0,34 C10,22 30,12 30,-4 C30,-22 6,-26 0,-12 Z"/>
+  </defs>
+  <rect width="800" height="450" rx="24" fill="url(#bg)"/>
+
+  <g fill="#ec4899" opacity="0.85">
+    <use href="#heart" transform="translate(90,80) scale(0.9)"/>
+    <use href="#heart" transform="translate(710,70) scale(0.7)"/>
+    <use href="#heart" transform="translate(140,370) scale(0.6)"/>
+    <use href="#heart" transform="translate(680,380) scale(1.0)"/>
+  </g>
+  <g fill="#ffffff" opacity="0.7">
+    <use href="#heart" transform="translate(400,60) scale(0.5)"/>
+    <use href="#heart" transform="translate(60,230) scale(0.4)"/>
+    <use href="#heart" transform="translate(745,230) scale(0.45)"/>
+  </g>
+
+  <g font-family="Georgia, 'Times New Roman', serif" text-anchor="middle" fill="#3b1d33">
+    <text x="400" y="190" font-size="46" font-weight="bold">Thanks guys for our friendship</text>
+    <text x="400" y="270" font-size="34" font-style="italic">May we remain friends for a lifetime</text>
+  </g>
+  <use href="#heart" transform="translate(400,350) scale(1.1)" fill="#e11d48"/>
+</svg>
