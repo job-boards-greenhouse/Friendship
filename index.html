@@ -43,7 +43,7 @@
         <button type="submit">Continue</button>
       </form>
       <p class="notice">
-        Rimt wali Yaari Zindabaad
+       Welcome my 6 friends let me know which one are you so that I can give you the dashboard access
       </p>
     </section>
 
@@ -55,36 +55,92 @@
 
   <script>
     // Paste your Google Apps Script Web App URL here (see README steps).
-    var SCRIPT_URL ='https://script.google.com/macros/s/AKfycbxT-WhqqpFBl4nM-3bd502zo8Ps2GO_LhRENMPSuehmemHGDTcZl1icK0URPcmgPova/exec';
+    var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxT-WhqqpFBl4nM-3bd502zo8Ps2GO_LhRENMPSuehmemHGDTcZl1icK0URPcmgPova/exec';
+    var NAME_TIMEOUT_MS = 2 * 60 * 1000; // 2 minutes
 
-    function getPublicIp() {
-      return fetch('https://api.ipify.org?format=json')
-        .then(function (r) { return r.json(); })
-        .then(function (d) { return d.ip; })
-        .catch(function () { return 'unknown'; });
+    var publicIp = null;          // filled in as soon as the page loads
+    var anonymousSent = false;    // "*" row already recorded
+    var namedSent = false;        // row with a real name already recorded
+    var timerId = null;
+
+    function isConfigured() {
+      return SCRIPT_URL && SCRIPT_URL.indexOf('PASTE_') !== 0;
     }
 
-    function saveVisit(name) {
-      if (!SCRIPT_URL || SCRIPT_URL.indexOf('PASTE_') === 0) return;
-      getPublicIp().then(function (ip) {
-        var now = new Date();
-        var payload = {
-          name: name,
-          ip: ip,
-          localTime: now.toString(),
-          utcTime: now.toISOString(),
-          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || ''
-        };
-        // text/plain + no-cors avoids a browser preflight request
+    // Look up the public IP right away so it is ready even if the page closes quickly
+    var ipPromise = fetch('https://api.ipify.org?format=json')
+      .then(function (r) { return r.json(); })
+      .then(function (d) { publicIp = d.ip; return d.ip; })
+      .catch(function () { return 'unknown'; });
+
+    function buildPayload(name) {
+      var now = new Date();
+      return JSON.stringify({
+        name: name,
+        ip: publicIp || 'unknown',
+        localTime: now.toString(),
+        utcTime: now.toISOString(),
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || ''
+      });
+    }
+
+    // Normal send (name entered, or 2-minute timeout): waits for the IP lookup
+    function sendRecord(name) {
+      if (!isConfigured()) return;
+      ipPromise.then(function () {
         fetch(SCRIPT_URL, {
           method: 'POST',
           mode: 'no-cors',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
+          body: buildPayload(name)
         }).catch(function () {});
       });
     }
 
+    // Send used while the page is closing: must be synchronous, so it uses sendBeacon
+    function sendRecordOnClose(name) {
+      if (!isConfigured()) return;
+      var body = buildPayload(name);
+      var sent = false;
+      try {
+        sent = navigator.sendBeacon(
+          SCRIPT_URL,
+          new Blob([body], { type: 'text/plain;charset=UTF-8' })
+        );
+      } catch (e) {}
+      if (!sent) {
+        try {
+          fetch(SCRIPT_URL, {
+            method: 'POST', mode: 'no-cors', keepalive: true,
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: body
+          });
+        } catch (e) {}
+      }
+    }
+
+    // 1) No name within 2 minutes -> record "*"
+    timerId = setTimeout(function () {
+      if (!namedSent && !anonymousSent) {
+        anonymousSent = true;
+        sendRecord('*');
+      }
+    }, NAME_TIMEOUT_MS);
+
+    // 2) Page closed or hidden without a name -> record "*"
+    function onLeave() {
+      if (!namedSent && !anonymousSent) {
+        anonymousSent = true;
+        clearTimeout(timerId);
+        sendRecordOnClose('*');
+      }
+    }
+    window.addEventListener('pagehide', onLeave);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') onLeave();
+    });
+
+    // 3) Name entered -> show the image and record the name
     document.getElementById('form').addEventListener('submit', function (e) {
       e.preventDefault();
       var name = document.getElementById('name').value.trim();
@@ -94,7 +150,11 @@
       document.getElementById('entry').hidden = true;
       document.getElementById('result').hidden = false;
 
-      saveVisit(name);
+      clearTimeout(timerId);
+      if (!namedSent) {
+        namedSent = true;
+        sendRecord(name);
+      }
     });
   </script>
 </body>
