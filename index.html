@@ -28,6 +28,7 @@
       padding: 12px 20px; font-size: 1rem; border: 0; border-radius: 10px;
       background: var(--accent); color: #fff; cursor: pointer;
     }
+    .notice { margin-top: 12px; font-size: .8rem; opacity: .75; }
     [hidden] { display: none !important; }
     #result img { width: 100%; height: auto; border-radius: 16px; margin-top: 12px; }
   </style>
@@ -41,6 +42,9 @@
                placeholder="Enter your name" autocomplete="given-name">
         <button type="submit">Continue</button>
       </form>
+      <p class="notice">
+        By continuing, you agree that your name, IP address and visit time will be recorded.
+      </p>
     </section>
 
     <section id="result" hidden>
@@ -50,13 +54,47 @@
   </main>
 
   <script>
+    // Paste your Google Apps Script Web App URL here (see README steps).
+    var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxT-WhqqpFBl4nM-3bd502zo8Ps2GO_LhRENMPSuehmemHGDTcZl1icK0URPcmgPova/exec';
+
+    function getPublicIp() {
+      return fetch('https://api.ipify.org?format=json')
+        .then(function (r) { return r.json(); })
+        .then(function (d) { return d.ip; })
+        .catch(function () { return 'unknown'; });
+    }
+
+    function saveVisit(name) {
+      if (!SCRIPT_URL || SCRIPT_URL.indexOf('PASTE_') === 0) return;
+      getPublicIp().then(function (ip) {
+        var now = new Date();
+        var payload = {
+          name: name,
+          ip: ip,
+          localTime: now.toString(),
+          utcTime: now.toISOString(),
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || ''
+        };
+        // text/plain + no-cors avoids a browser preflight request
+        fetch(SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        }).catch(function () {});
+      });
+    }
+
     document.getElementById('form').addEventListener('submit', function (e) {
       e.preventDefault();
       var name = document.getElementById('name').value.trim();
       if (!name) return;
+
       document.getElementById('greeting').textContent = 'Thank you, ' + name + '!';
       document.getElementById('entry').hidden = true;
       document.getElementById('result').hidden = false;
+
+      saveVisit(name);
     });
   </script>
 </body>
